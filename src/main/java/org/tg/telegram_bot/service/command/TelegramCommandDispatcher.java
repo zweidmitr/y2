@@ -18,24 +18,26 @@ public class TelegramCommandDispatcher {
     private final List<TelegramCommandHandler> telegramCommandHandlers;
 
     public List<BotApiMethod<?>> processCommand(Message message) {
-        String text = message.getText();
+        String text = message.getText().trim();
+        String command = text.split("\\s+")[0];
+
         var handler = telegramCommandHandlers.stream()
-                .filter(c -> c.getSupportedCommands().getCommandValue().equals(text))
+                .filter(c -> c.getSupportedCommands().getCommandValue().equals(command))
                 .findAny();
+
         if (handler.isEmpty()) {
-            List<BotApiMethod<?>> result = new ArrayList<>();
-            result.add(SendMessage.builder()
+            return List.of(SendMessage.builder()
                     .chatId(message.getChatId())
-                    .text("Не поддерживаемая команда: %s".formatted(text))
+                    .text("❌ Не поддерживаемая команда: %s".formatted(command))
                     .build());
-            return result;
         }
+
         return handler.orElseThrow().processCommand(message);
     }
     public boolean isCommand(Message message){
         return message.hasText()
                 && message.getText().startsWith("/")
-                && isSupportedCommand(message.getText());
+                && (isSupportedCommand(message.getText()) || message.getText().startsWith("/add"));
     }
 
     private boolean isSupportedCommand(String command) {

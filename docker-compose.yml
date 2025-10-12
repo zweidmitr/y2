@@ -1,27 +1,24 @@
-version: '3'
 services:
   app:
     build: .
     environment:
-      - POSTGRES_URL=jdbc:postgresql://db_start:5432/start
+      - POSTGRES_URL=jdbc:postgresql://host.docker.internal:5432/you_tube_check?ssl=false
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=postgres
       - TZ=Europe/Moscow
-    ports:
-      - "8032:8080"
-    depends_on:
-      - db_start
 
-  db_start:
-    image: postgres:latest
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: start
     ports:
-      - "5433:5432"
-    volumes:
-      - db-data:/var/lib/postgresql/data
+      - "8044:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
-volumes:
-  db-data:
+    mem_limit: 2g
+    cpus: 2
+
+    # 👇 добавь это:
+    sysctls:
+      net.ipv4.tcp_keepalive_time: 60          # через сколько сек начать keep-alive пакеты
+      net.ipv4.tcp_keepalive_intvl: 10         # интервал между keep-alive
+      net.ipv4.tcp_keepalive_probes: 5         # кол-во keep-alive пакетов до закрытия
+      net.ipv4.tcp_fin_timeout: 30             # время удержания закрытых сокетов
+      net.ipv4.tcp_tw_reuse: 1                 # разрешить повторное использование TIME_WAIT

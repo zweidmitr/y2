@@ -23,7 +23,7 @@ public interface MessageRepository extends JpaRepository<TelegramMessage, Long> 
             SELECT tm.message_id
             FROM telegram_messages tm
             WHERE tm.chat_id = :chatId
-              AND tm.message_id <> :excludeMessageId AND tm.is_deleted = FALSE
+              AND tm.message_id <> :excludeMessageId AND tm.is_deleted = FALSE AND tm.is_video = FALSE
               ORDER BY tm.date DESC
             """, nativeQuery = true)
     List<Long> findAllNotDeletedIdsInChatExcept(

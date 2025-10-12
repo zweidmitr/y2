@@ -31,4 +31,6 @@ public class TelegramMessage {
     private LocalDateTime date;
     @Column(name = "is_deleted")
     private Boolean isDeleted;
+    @Column(name = "is_video", nullable = false)
+    private Boolean isVideo = false;
 }

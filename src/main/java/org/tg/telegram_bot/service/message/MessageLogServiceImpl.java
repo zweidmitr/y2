@@ -40,6 +40,8 @@ public class MessageLogServiceImpl implements MessageLogService {
         entity.setDate(date);
         entity.setIsDeleted(false);
         entity.setFirstName(message.getFrom().getFirstName());
+        entity.setIsVideo(message.hasVideo());
+
         messageRepository.save(entity);
 
         List<Long> idsToDelete = messageRepository.findAllNotDeletedIdsInChatExcept(chatId, Long.valueOf(messageId));
