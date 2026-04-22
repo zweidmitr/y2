@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="login-page">
+<main class="auth-shell">
+    <section class="auth-card">
+        <p class="eyebrow">YouTube Downloader</p>
+        <h1>Вход</h1>
+
+        <div th:if="${param.error}" class="alert error">
+            Неверный логин или пароль.
+        </div>
+        <div th:if="${param.logout}" class="alert info">
+            Сессия завершена.
+        </div>
+
+        <form th:action="@{/login}" method="post" class="auth-form">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <label>
+                <span>Логин</span>
+                <input type="text" name="username" autocomplete="username" required>
+            </label>
+            <label>
+                <span>Пароль</span>
+                <input type="password" name="password" autocomplete="current-password" required>
+            </label>
+            <label class="remember-row">
+                <input type="checkbox" name="remember-me">
+                <span>Запомнить меня</span>
+            </label>
+            <button type="submit">Войти</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

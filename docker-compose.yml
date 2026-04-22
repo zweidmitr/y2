@@ -1,27 +1,22 @@
-version: '3'
 services:
   app:
     build: .
     environment:
-      - POSTGRES_URL=jdbc:postgresql://db_start:5432/start
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/youtube?ssl=false
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+      - APP_BOOTSTRAP_USERNAME=windmor
+      - APP_BOOTSTRAP_PASSWORD=morwind
       - TZ=Europe/Moscow
     ports:
       - "8032:8080"
-    depends_on:
-      - db_start
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+#    networks:
+#      - shared-net
+    mem_limit: 1g
+    cpus: 0.5
 
-  db_start:
-    image: postgres:latest
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: start
-    ports:
-      - "5433:5432"
-    volumes:
-      - db-data:/var/lib/postgresql/data
-
-volumes:
-  db-data:
+#networks:
+#  shared-net:
+#    external: true

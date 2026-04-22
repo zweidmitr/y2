@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Downloader</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script defer th:src="@{/js/app.js}"></script>
+</head>
+<body class="home-page">
+<main class="page-shell">
+    <header class="hero">
+        <div>
+            <p class="eyebrow">Private Download Panel</p>
+            <h1>Скачать видео по ссылке YouTube</h1>
+            <p class="muted">
+                Вставь ссылку на ролик, и браузер получит готовый файл напрямую от приложения.
+            </p>
+        </div>
+        <form th:action="@{/logout}" method="post">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <button class="ghost-button" type="submit">Выйти</button>
+        </form>
+    </header>
+
+    <section class="panel">
+        <div th:if="${successMessage}" class="alert info" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="alert error" th:text="${errorMessage}"></div>
+        <div class="alert info">
+            Некоторые защищенные видео YouTube могут не скачиваться без авторизации. Для таких роликов приложение покажет уведомление в истории задач.
+        </div>
+        <form th:action="@{/download}" th:object="${downloadRequest}" method="post" class="download-form">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <label>
+                <span>Ссылка на видео</span>
+                <input type="url" th:field="*{videoUrl}" placeholder="https://www.youtube.com/watch?v=..." required>
+            </label>
+            <div class="option-grid">
+                <label>
+                    <span>Режим</span>
+                    <select th:field="*{mode}">
+                        <option th:each="mode : ${modes}" th:value="${mode}" th:text="${mode == T(org.tg.telegram_bot.entity.DownloadMode).VIDEO ? 'Видео' : 'Только аудио'}"></option>
+                    </select>
+                </label>
+                <label>
+                    <span>Качество</span>
+                    <select th:field="*{quality}">
+                        <option th:each="quality : ${qualities}" th:value="${quality}" th:text="${quality.label}"></option>
+                    </select>
+                </label>
+            </div>
+            <p class="field-error" th:if="${#fields.hasErrors('videoUrl')}" th:errors="*{videoUrl}"></p>
+            <button type="submit">Поставить в очередь</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="history-head">
+            <div>
+                <p class="eyebrow">Download Jobs</p>
+                <h2>История скачиваний</h2>
+            </div>
+            <p class="muted">Статусы обновляются автоматически каждые несколько секунд.</p>
+        </div>
+        <div id="jobs" class="job-list" th:attr="data-empty=${#lists.isEmpty(history)}">
+            <article class="job-card" th:each="job : ${history}" th:attr="data-status=${job.status}">
+                <div class="job-main">
+                    <div>
+                        <h3 th:text="${job.outputFileName != null ? job.outputFileName : job.sourceUrl}"></h3>
+                        <p class="muted small" th:text="${job.mode + ' / ' + job.quality}"></p>
+                    </div>
+                    <span class="status-pill" th:text="${job.status}"></span>
+                </div>
+                <div class="progress-block">
+                    <div class="progress-bar">
+                        <span th:style="'width:' + (${job.progressPercent} != null ? ${job.progressPercent} : 0) + '%'"></span>
+                    </div>
+                    <p class="muted small" th:text="${job.progressMessage != null ? job.progressMessage : 'Нет статуса'}"></p>
+                </div>
+                <p class="field-error" th:if="${job.errorMessage != null}" th:text="${job.errorMessage}"></p>
+                <div class="job-actions">
+                    <a class="download-link" th:if="${job.downloadable}" th:href="@{/files/{id}(id=${job.id})}">Скачать файл</a>
+                    <span class="muted small" th:unless="${job.downloadable}" th:text="${job.createdAt}"></span>
+                </div>
+            </article>
+        </div>
+        <p id="jobs-empty" class="muted" th:if="${#lists.isEmpty(history)}">История пока пустая.</p>
+    </section>
+</main>
+</body>
+</html>
