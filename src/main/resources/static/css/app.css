@@ -70,6 +70,12 @@ body {
     border-radius: 30px;
 }
 
+.panel-head {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 8px;
+}
+
 .eyebrow {
     margin: 0 0 12px;
     letter-spacing: 0.16em;
@@ -199,6 +205,12 @@ button {
     margin-bottom: 20px;
 }
 
+.history-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
 .history-head h2 {
     margin: 0;
     font-family: Georgia, "Times New Roman", serif;
@@ -207,6 +219,10 @@ button {
 .job-list {
     display: grid;
     gap: 16px;
+}
+
+.job-list.collapsed .job-card[data-hidden="true"] {
+    display: none;
 }
 
 .job-card {
@@ -242,6 +258,26 @@ button {
     font-weight: 700;
 }
 
+.job-card[data-status="COMPLETED"] {
+    background: rgba(98, 160, 105, 0.16);
+    border-color: rgba(70, 128, 77, 0.28);
+}
+
+.job-card[data-status="COMPLETED"] .status-pill {
+    background: rgba(70, 128, 77, 0.18);
+    color: #295630;
+}
+
+.job-card[data-status="DOWNLOADED"] {
+    background: rgba(90, 137, 158, 0.16);
+    border-color: rgba(63, 105, 124, 0.28);
+}
+
+.job-card[data-status="DOWNLOADED"] .status-pill {
+    background: rgba(63, 105, 124, 0.18);
+    color: #24495b;
+}
+
 .progress-block {
     margin-top: 16px;
 }
@@ -262,12 +298,28 @@ button {
 
 .job-actions {
     margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
 
 .download-link {
     color: var(--accent-dark);
     font-weight: 700;
     text-decoration: none;
+}
+
+.small-button {
+    padding: 10px 14px;
+    font-size: 14px;
+}
+
+.history-toggle {
+    margin-top: 16px;
+    width: 100%;
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.68);
+    border: 1px solid var(--line);
 }
 
 @media (max-width: 720px) {

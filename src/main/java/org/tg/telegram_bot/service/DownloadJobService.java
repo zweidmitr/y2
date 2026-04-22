@@ -1,6 +1,5 @@
 package org.tg.telegram_bot.service;
 
-import org.springframework.core.io.Resource;
 import org.tg.telegram_bot.entity.DownloadJob;
 
 import java.util.List;
@@ -10,5 +9,7 @@ public interface DownloadJobService {
     List<DownloadJob> getHistory(String username);
     List<DownloadJobView> getHistoryView(String username);
     DownloadJob getOwnedJob(Long id, String username);
-    Resource getDownloadResource(Long id, String username);
+    DownloadFilePayload consumeDownload(Long id, String username);
+    DownloadJob retryJob(Long id, String username);
+    void clearHistory(String username);
 }

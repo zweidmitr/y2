@@ -1,33 +1,29 @@
 package org.tg.telegram_bot.service;
 
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.tg.telegram_bot.entity.DownloadJob;
 import org.tg.telegram_bot.entity.DownloadStatus;
 import org.tg.telegram_bot.repository.DownloadJobRepository;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 @Service
 public class DownloadJobServiceImpl implements DownloadJobService {
 
-    private static final Logger LOGGER = Logger.getLogger(DownloadJobServiceImpl.class.getName());
-
     private final DownloadJobRepository downloadJobRepository;
-    private final YouTubeDownloadService youTubeDownloadService;
+    private final DownloadJobProcessor downloadJobProcessor;
 
     public DownloadJobServiceImpl(DownloadJobRepository downloadJobRepository,
-                                  YouTubeDownloadService youTubeDownloadService) {
+                                  DownloadJobProcessor downloadJobProcessor) {
         this.downloadJobRepository = downloadJobRepository;
-        this.youTubeDownloadService = youTubeDownloadService;
+        this.downloadJobProcessor = downloadJobProcessor;
     }
 
     @Override
@@ -36,8 +32,8 @@ public class DownloadJobServiceImpl implements DownloadJobService {
         DownloadJob job = new DownloadJob();
         job.setUsername(username);
         job.setSourceUrl(request.getVideoUrl());
-        job.setMode(request.getMode());
-        job.setQuality(request.getQuality());
+        job.setMode(DownloadRequest.DEFAULT_MODE);
+        job.setQuality(DownloadRequest.DEFAULT_QUALITY);
         job.setStatus(DownloadStatus.QUEUED);
         job.setProgressPercent(0);
         job.setProgressMessage("Задача поставлена в очередь");
@@ -45,7 +41,13 @@ public class DownloadJobServiceImpl implements DownloadJobService {
         job.setUpdatedAt(LocalDateTime.now());
 
         DownloadJob saved = downloadJobRepository.save(job);
-        processJobAsync(saved.getId());
+        Long jobId = saved.getId();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                downloadJobProcessor.processJobAsync(jobId);
+            }
+        });
         return saved;
     }
 
@@ -71,72 +73,77 @@ public class DownloadJobServiceImpl implements DownloadJobService {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public Resource getDownloadResource(Long id, String username) {
+    @Transactional
+    public DownloadFilePayload consumeDownload(Long id, String username) {
         DownloadJob job = getOwnedJob(id, username);
         if (!isDownloadable(job)) {
             throw new VideoDownloadException("Файл еще не готов к скачиванию");
         }
 
-        return new FileSystemResource(job.getStoredFilePath());
-    }
-
-    @Async("downloadTaskExecutor")
-    public void processJobAsync(Long jobId) {
         try {
-            markRunning(jobId);
-            DownloadedVideo downloadedVideo = youTubeDownloadService.download(jobId);
-            markCompleted(jobId, downloadedVideo);
-        } catch (Exception ex) {
-            LOGGER.log(Level.WARNING, "Download job failed: " + jobId, ex);
-            markFailed(jobId, ex.getMessage());
+            Path file = Path.of(job.getStoredFilePath());
+            byte[] content = Files.readAllBytes(file);
+            String fileName = job.getOutputFileName();
+            long contentLength = content.length;
+
+            job.setStatus(DownloadStatus.DOWNLOADED);
+            job.setProgressPercent(100);
+            job.setProgressMessage("Аудио скачано");
+            job.setStoredFilePath(null);
+            job.setUpdatedAt(LocalDateTime.now());
+            downloadJobRepository.save(job);
+
+            deleteStoredFile(file.toString());
+            return new DownloadFilePayload(content, fileName, contentLength);
+        } catch (IOException e) {
+            throw new VideoDownloadException("Не удалось отдать скачанный файл", e);
         }
     }
 
+    @Override
     @Transactional
-    public void markRunning(Long jobId) {
-        DownloadJob job = downloadJobRepository.findById(jobId)
-                .orElseThrow(() -> new VideoDownloadException("Задача не найдена"));
-        job.setStatus(DownloadStatus.RUNNING);
-        job.setProgressPercent(2);
-        job.setProgressMessage("Подготовка к скачиванию");
-        job.setUpdatedAt(LocalDateTime.now());
+    public DownloadJob retryJob(Long id, String username) {
+        DownloadJob job = getOwnedJob(id, username);
+        DownloadRequest request = new DownloadRequest();
+        request.setVideoUrl(job.getSourceUrl());
+        return createJob(username, request);
     }
 
+    @Override
     @Transactional
-    public void markCompleted(Long jobId, DownloadedVideo downloadedVideo) {
-        DownloadJob job = downloadJobRepository.findById(jobId)
-                .orElseThrow(() -> new VideoDownloadException("Задача не найдена"));
-        job.setStatus(DownloadStatus.COMPLETED);
-        job.setProgressPercent(100);
-        job.setProgressMessage("Файл готов к скачиванию");
-        job.setOutputFileName(downloadedVideo.fileName());
-        job.setStoredFilePath(downloadedVideo.path().toString());
-        try {
-            job.setFileSizeBytes(Files.size(downloadedVideo.path()));
-        } catch (Exception ignored) {
-            job.setFileSizeBytes(null);
+    public void clearHistory(String username) {
+        List<DownloadJob> jobs = downloadJobRepository.findByUsernameOrderByCreatedAtDesc(username);
+        for (DownloadJob job : jobs) {
+            deleteStoredFile(job.getStoredFilePath());
         }
-        job.setCompletedAt(LocalDateTime.now());
-        job.setUpdatedAt(LocalDateTime.now());
-    }
-
-    @Transactional
-    public void markFailed(Long jobId, String errorMessage) {
-        DownloadJob job = downloadJobRepository.findById(jobId)
-                .orElseThrow(() -> new VideoDownloadException("Задача не найдена"));
-        job.setStatus(DownloadStatus.FAILED);
-        job.setProgressMessage("Ошибка");
-        job.setErrorMessage(errorMessage != null && !errorMessage.isBlank()
-                ? errorMessage
-                : "Неизвестная ошибка при скачивании");
-        job.setUpdatedAt(LocalDateTime.now());
-        job.setCompletedAt(LocalDateTime.now());
+        downloadJobRepository.deleteAllByUsername(username);
     }
 
     private boolean isDownloadable(DownloadJob job) {
         return job.getStatus() == DownloadStatus.COMPLETED
                 && job.getStoredFilePath() != null
                 && Files.exists(Path.of(job.getStoredFilePath()));
+    }
+
+    private void deleteStoredFile(String storedFilePath) {
+        if (storedFilePath == null || storedFilePath.isBlank()) {
+            return;
+        }
+
+        try {
+            Path file = Path.of(storedFilePath);
+            Files.deleteIfExists(file);
+            Path parent = file.getParent();
+            if (parent != null && Files.exists(parent) && isDirectoryEmpty(parent)) {
+                Files.deleteIfExists(parent);
+            }
+        } catch (IOException ignored) {
+        }
+    }
+
+    private boolean isDirectoryEmpty(Path path) throws IOException {
+        try (var files = Files.list(path)) {
+            return files.findAny().isEmpty();
+        }
     }
 }

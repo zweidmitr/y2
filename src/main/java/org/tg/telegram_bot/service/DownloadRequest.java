@@ -5,11 +5,13 @@ import org.tg.telegram_bot.entity.DownloadMode;
 import org.tg.telegram_bot.entity.VideoQuality;
 
 public class DownloadRequest {
+    public static final DownloadMode DEFAULT_MODE = DownloadMode.AUDIO;
+    public static final VideoQuality DEFAULT_QUALITY = VideoQuality.P360;
 
     @NotBlank(message = "Укажи ссылку на YouTube видео")
     private String videoUrl;
-    private DownloadMode mode = DownloadMode.VIDEO;
-    private VideoQuality quality = VideoQuality.P720;
+    private DownloadMode mode = DEFAULT_MODE;
+    private VideoQuality quality = DEFAULT_QUALITY;
 
     public String getVideoUrl() {
         return videoUrl;

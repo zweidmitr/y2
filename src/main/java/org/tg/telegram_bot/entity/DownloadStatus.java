@@ -4,5 +4,6 @@ public enum DownloadStatus {
     QUEUED,
     RUNNING,
     COMPLETED,
+    DOWNLOADED,
     FAILED
 }

@@ -8,6 +8,8 @@ import java.util.Optional;
 
 public interface DownloadJobRepository extends JpaRepository<DownloadJob, Long> {
     List<DownloadJob> findTop20ByUsernameOrderByCreatedAtDesc(String username);
+    List<DownloadJob> findByUsernameOrderByCreatedAtDesc(String username);
     Optional<DownloadJob> findByIdAndUsername(Long id, String username);
     List<DownloadJob> findByUsernameAndStatusIn(String username, List<org.tg.telegram_bot.entity.DownloadStatus> statuses);
+    void deleteAllByUsername(String username);
 }

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ошибка</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="login-page">
+<main class="auth-shell">
+    <section class="auth-card">
+        <h1>Ошибка</h1>
+        <p class="muted">Запрос не удалось обработать.</p>
+        <p class="field-error" th:if="${message}" th:text="${message}"></p>
+        <a class="download-link" th:href="@{/}">Вернуться на главную</a>
+    </section>
+</main>
+</body>
+</html>

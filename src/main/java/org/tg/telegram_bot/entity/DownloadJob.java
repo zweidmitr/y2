@@ -25,6 +25,12 @@ public class DownloadJob {
     @Column(name = "source_url", nullable = false, length = 2000)
     private String sourceUrl;
 
+    @Column(name = "video_title", length = 500)
+    private String videoTitle;
+
+    @Column(name = "channel_name", length = 500)
+    private String channelName;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "mode", nullable = false, length = 20)
     private DownloadMode mode;
@@ -51,6 +57,9 @@ public class DownloadJob {
 
     @Column(name = "file_size_bytes")
     private Long fileSizeBytes;
+
+    @Column(name = "duration_seconds")
+    private Long durationSeconds;
 
     @Column(name = "error_message", length = 2000)
     private String errorMessage;
@@ -86,6 +95,22 @@ public class DownloadJob {
 
     public void setSourceUrl(String sourceUrl) {
         this.sourceUrl = sourceUrl;
+    }
+
+    public String getVideoTitle() {
+        return videoTitle;
+    }
+
+    public void setVideoTitle(String videoTitle) {
+        this.videoTitle = videoTitle;
+    }
+
+    public String getChannelName() {
+        return channelName;
+    }
+
+    public void setChannelName(String channelName) {
+        this.channelName = channelName;
     }
 
     public DownloadMode getMode() {
@@ -150,6 +175,14 @@ public class DownloadJob {
 
     public void setFileSizeBytes(Long fileSizeBytes) {
         this.fileSizeBytes = fileSizeBytes;
+    }
+
+    public Long getDurationSeconds() {
+        return durationSeconds;
+    }
+
+    public void setDurationSeconds(Long durationSeconds) {
+        this.durationSeconds = durationSeconds;
     }
 
     public String getErrorMessage() {

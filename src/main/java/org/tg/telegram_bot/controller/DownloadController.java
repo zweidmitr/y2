@@ -13,13 +13,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import org.tg.telegram_bot.entity.DownloadMode;
-import org.tg.telegram_bot.entity.VideoQuality;
 import org.tg.telegram_bot.service.DownloadRequest;
 import org.tg.telegram_bot.service.DownloadJobService;
 import org.tg.telegram_bot.service.DownloadJobView;
 import org.tg.telegram_bot.service.VideoDownloadException;
 
+import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.util.List;
 
@@ -60,21 +59,38 @@ public class DownloadController {
         return downloadJobService.getHistoryView(principal.getName());
     }
 
-    @GetMapping("/files/{id}")
-    public ResponseEntity<org.springframework.core.io.Resource> file(@PathVariable Long id, Principal principal) throws Exception {
-        var job = downloadJobService.getOwnedJob(id, principal.getName());
-        var resource = downloadJobService.getDownloadResource(id, principal.getName());
+    @PostMapping("/history/clear")
+    public String clearHistory(Principal principal, RedirectAttributes redirectAttributes) {
+        downloadJobService.clearHistory(principal.getName());
+        redirectAttributes.addFlashAttribute("successMessage", "История очищена");
+        return "redirect:/";
+    }
 
-        return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + job.getOutputFileName() + "\"")
-                .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(resource.contentLength()))
-                .body(resource);
+    @PostMapping("/download/{id}/retry")
+    public String retry(@PathVariable Long id, Principal principal, RedirectAttributes redirectAttributes) {
+        var job = downloadJobService.retryJob(id, principal.getName());
+        redirectAttributes.addFlashAttribute("successMessage", "Задача #" + job.getId() + " создана");
+        return "redirect:/";
+    }
+
+    @GetMapping("/files/{id}")
+    public ResponseEntity<byte[]> file(@PathVariable Long id, Principal principal) {
+        try {
+            var payload = downloadJobService.consumeDownload(id, principal.getName());
+
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + payload.fileName() + "\"")
+                    .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(payload.contentLength()))
+                    .body(payload.content());
+        } catch (VideoDownloadException ex) {
+            return ResponseEntity.status(409)
+                    .contentType(new MediaType("text", "plain", StandardCharsets.UTF_8))
+                    .body(ex.getMessage().getBytes(StandardCharsets.UTF_8));
+        }
     }
 
     private void populateHomeModel(Model model, Principal principal) {
         model.addAttribute("history", downloadJobService.getHistoryView(principal.getName()));
-        model.addAttribute("modes", DownloadMode.values());
-        model.addAttribute("qualities", VideoQuality.values());
     }
 }

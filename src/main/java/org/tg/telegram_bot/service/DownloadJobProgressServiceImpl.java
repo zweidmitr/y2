@@ -24,4 +24,22 @@ public class DownloadJobProgressServiceImpl implements DownloadJobProgressServic
         job.setProgressMessage(message);
         job.setUpdatedAt(LocalDateTime.now());
     }
+
+    @Override
+    @Transactional
+    public void updateVideoMetadata(Long jobId, String videoTitle, String channelName) {
+        if ((videoTitle == null || videoTitle.isBlank()) && (channelName == null || channelName.isBlank())) {
+            return;
+        }
+
+        var job = downloadJobRepository.findById(jobId)
+                .orElseThrow(() -> new VideoDownloadException("Задача не найдена"));
+        if (videoTitle != null && !videoTitle.isBlank()) {
+            job.setVideoTitle(videoTitle);
+        }
+        if (channelName != null && !channelName.isBlank()) {
+            job.setChannelName(channelName);
+        }
+        job.setUpdatedAt(LocalDateTime.now());
+    }
 }

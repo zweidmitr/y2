@@ -1,0 +1,7 @@
+.git
+.idea
+target
+downloads
+*.iml
+README*
+.DS_Store
